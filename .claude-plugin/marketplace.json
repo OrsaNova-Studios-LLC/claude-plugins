@@ -1,0 +1,16 @@
+{
+  "name": "orsanova",
+  "owner": {
+    "name": "OrsaNova Studios, LLC"
+  },
+  "metadata": {
+    "description": "OrsaNova's private Claude Code plugin marketplace."
+  },
+  "plugins": [
+    {
+      "name": "crew",
+      "source": "./crew",
+      "description": "Portable PM + coder operating layer for multi-agent dev work across all OrsaNova repos."
+    }
+  ]
+}
