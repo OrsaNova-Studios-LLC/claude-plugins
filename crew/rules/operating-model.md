@@ -69,12 +69,13 @@ Multiple sessions on one account are mutually discoverable and can message each 
 - **Claim before you start.** Before working an issue, assign it / add an `in-progress:<role>` label, and **verify it isn't already claimed** — this is what prevents two sessions filing or building the same thing (a real failure mode).
 - **Message by target, and stay in your lane.** Address a specific session, and only your project counterpart (matched on repo + role); ignore off-project inbound. Structured handoffs still go through the issue — the channel is just "ping, it's ready."
 - **Each concurrent coder in its own worktree/clone.** Never two sessions in one working directory; they stomp each other's uncommitted changes.
+- **Ask in plain text, not an interactive prompt.** A blocking interactive question (an `AskUserQuestion`-style prompt) parks the session in a *requires-input* state the messaging channel **cannot** answer — a message fired at it just queues behind the prompt and the session stalls until a human clicks. So when you're a coordinated/pooled session and need to ask something, **end your turn with the question in plain text**; that leaves you **idle**, reachable, and the PM (or a human) can answer over the channel and you continue. Reserve interactive prompts for a human actively watching that terminal.
 
 ## Context hygiene (long-lived / pooled sessions)
 
 A long-lived session that gets repurposed across many tasks **exhausts its context** — that's the real constraint, not machine resources. Keep it clean:
 - **Prefer subagent-per-task.** Do each task's heavy lifting in a fresh worktree-isolated subagent that returns a short summary, so the orchestrator's own context stays small and never exhausts. This is the primary defense.
-- **Otherwise, handoff + clear between tasks** — write state to the issue, `/clear`, pick up fresh. Nothing is lost because the state is in the issue.
+- **Otherwise, handoff + clear between tasks.** The durable, cross-session part is the rule: **write state to the issue** so nothing is lost when context clears. For the local terminal-continuity mechanics of that reset, use the session's existing lossless flow if it has one (e.g. a `/session-handoff` that writes a window-named summary file, `/clear`, then `/session-pickup` that restores from the file matching the terminal window) rather than a bare `/clear`.
 
 ## What stays in the repo's own `CLAUDE.md` (not here)
 
