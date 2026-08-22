@@ -75,7 +75,7 @@ Multiple sessions on one account are mutually discoverable and can message each 
 
 A long-lived session that gets repurposed across many tasks **exhausts its context** — that's the real constraint, not machine resources. Keep it clean:
 - **Prefer subagent-per-task.** Do each task's heavy lifting in a fresh worktree-isolated subagent that returns a short summary, so the orchestrator's own context stays small and never exhausts. This is the primary defense.
-- **Otherwise, handoff + clear between tasks.** The durable, cross-session part is the rule: **write state to the issue** so nothing is lost when context clears. For the local terminal-continuity mechanics of that reset, use the session's existing lossless flow if it has one (e.g. a `/session-handoff` that writes a window-named summary file, `/clear`, then `/session-pickup` that restores from the file matching the terminal window) rather than a bare `/clear`.
+- **Otherwise, handoff + clear between tasks.** The durable, cross-session part is the rule: **write state to the issue** (`/crew:handoff`) so nothing is lost when context clears. For the local terminal-continuity mechanics of that reset, use the lossless flow rather than a bare `/clear`: `/crew:session-handoff` writes a scope-named summary file to `docs/handoffs/`, then `/clear`, then `/crew:session-pickup` restores from the file matching the tracker id or terminal window name. The two are complementary — the issue comment is what survives the machine going away; the handoff file carries the mid-investigation reasoning that does not belong in a public comment.
 
 ## What stays in the repo's own `CLAUDE.md` (not here)
 
