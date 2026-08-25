@@ -1,32 +1,65 @@
-# crew — portable PM + coder operating layer
+# crew — a portable PM + coder operating layer for Claude Code
 
-*(working name — rename to taste; the manifest `name` becomes the skill/command namespace, e.g. `/crew:dispatch-issues`.)*
+A Claude Code plugin that carries one team's operating model into every repo, cloud and local, so you stop re-authoring the same workflow in every `CLAUDE.md`. Enable it once per repo and every session starts already knowing how you ship: issue-driven, mock-first, merge-on-green, one PM and one coder per repo, hot files serialized.
 
-A Claude Code plugin that carries one team's operating model into every repo — cloud and local — so you stop re-authoring the same workflow in every `CLAUDE.md`.
+Works in **Claude Code on the web and in the terminal (TUI)** — everything it relies on is core Claude Code.
+
+## Why
+
+A good `CLAUDE.md` ends up carrying two very different things: **facts about the project** (stack, commands, hot files, deploy lanes) and **how the team works** (roles, the issue→PR→merge flow, the design gate, coordination rules). The second half is identical across all your repos, yet it gets re-written, drifts, and rots. crew extracts that portable half into a plugin so it loads the same way everywhere, and leaves each repo's `CLAUDE.md` to carry only what's actually project-specific.
 
 ## What it does
-1. **Always-on governance** — a `SessionStart` hook injects the portable operating model (roles, issue-driven flow, merge-on-green, mock-first, stale-state re-verify, explanations-in-issue, one-decision-list, hot-file serialization, multi-session coordination, context hygiene) into every session. See `rules/operating-model.md`.
-2. **Issue-queue orchestration** — the `dispatch-issues` skill: hand it a batch of ready issues, it fans out worktree-isolated subagents, verifies each against the repo's real CI gates, drives to green, and merges.
-3. **Coordination commands** — `/handoff` (state → issue → clean `/clear` point), `/ping` (message this repo's counterpart session, in-lane), `/catch-up` (report issue/PR activity since a time window).
-4. **Lossless local reset** — `/session-handoff` writes the full in-flight state (goal, reasoning, ruled-out options, exact next step, key context) to `docs/handoffs/<scope>.md`; `/session-pickup` restores it in a fresh session and renames the terminal back. Complements `/handoff`: the issue comment survives the machine going away, the handoff file carries the detail that doesn't belong in a public comment.
+
+1. **Always-on governance.** A `SessionStart` hook injects the portable operating model into every session: the PM/coder role split, issue-driven workflow, branch → PR → merge-on-green, the mock-first design gate, stale-state re-verification, "explanations live in the issue not chat," a single numbered decision list, hot-file serialization, multi-session coordination, and context hygiene. See [`crew/rules/operating-model.md`](crew/rules/operating-model.md).
+2. **Issue-queue orchestration** — the `dispatch-issues` skill. Hand it a batch of ready issues ("work #40, #41, #42"); it plans parallel vs serial from the hot-file list, fans out one worktree-isolated subagent per issue, verifies each against the repo's *real* CI gates, drives red PRs to green, and merges. Per-issue work happens in throwaway subagent contexts, so the orchestrator's own context stays lean no matter how long the queue. A concrete pass is in [`references/worked-example.md`](crew/skills/dispatch-issues/references/worked-example.md).
+3. **Coordination commands** — `/handoff` (write state to the tracked issue, then a clean `/clear` point), `/ping` (message this repo's counterpart session, strictly in-lane), `/catch-up` (report issue/PR activity since a time window).
+4. **Lossless local reset** — `/session-handoff` writes the full in-flight state (goal, reasoning, ruled-out options, exact next step, key context) to `docs/handoffs/<scope>.md`; `/session-pickup` restores it in a fresh session and renames the terminal back. Complements `/handoff`: the issue comment survives the machine going away, the handoff file carries the mid-investigation detail that doesn't belong in a public comment.
 
 ## What stays per-repo
-Project facts live in each repo's own `CLAUDE.md`: stack + commands, the hot-file list, the exact CI gate commands, deploy lanes, domain/compliance rules, brand standards, project status. The plugin is *how we work*; the repo's `CLAUDE.md` is *the facts of this project*.
+
+Project facts live in each repo's own `CLAUDE.md`: stack + commands, the hot-file list, the exact CI gate commands, deploy lanes, domain/compliance rules, brand standards, project status. **The plugin is *how we work*; the repo's `CLAUDE.md` is *the facts of this project*.** When they conflict on a project fact, the repo wins.
 
 ## Install (per repo, committed so cloud sessions get it too)
+
 ```
 /plugin marketplace add OrsaNova-Studios-LLC/claude-plugins
 /plugin install crew@orsanova --scope project
 git add .claude/settings.json && git commit -m "enable crew plugin"
 ```
-The `--scope project` write to `.claude/settings.json` is what makes **cloud** sessions load it (cloud reads only repo-committed config, never `~/.claude/`). Local sessions load it the same way.
+
+The `--scope project` write to `.claude/settings.json` is what makes **cloud** sessions load it — a cloud session reads only repo-committed config, never `~/.claude/`. Commit that file and every session in the repo, web or terminal, inherits crew. (The manifest `name` — `orsanova` — is the install namespace, so commands resolve as `/crew:dispatch-issues`, `crew@orsanova`, etc.)
+
+## Requirements & assumptions
+
+crew is deliberately generic, but it assumes a few things — worth knowing before you adopt it:
+
+- **Claude Code**, web or TUI (uses the SessionStart hook, the Agent tool with worktree isolation, and cross-session messaging — all core).
+- **GitHub** issues and PRs are the unit of work. The flow is issue → branch → PR → merge; state lives on issues/PRs, not in chat.
+- **A `CLAUDE.md` in the repo** carrying the project facts crew defers to (hot-file list, CI gate commands). crew works without one, but the orchestrator has less to plan against.
+- **Merge-on-green is optional but assumed available.** If the repo has an auto-merge workflow (CI-green → squash-merge), crew uses it; if not, it falls back to enabling PR auto-merge. Nothing breaks without one — you just merge manually.
+- **Mock-first assumes you build UI.** The design gate is a no-op for pure-backend work.
+
+No local machines are required: crew's default dispatch runs worktree-isolated subagents *inside the orchestrator's own session*, so a single cloud or terminal session does the whole loop.
+
+## Advanced: a cloud PM driving local coders
+
+crew's default fans out subagents in one session. If you'd rather run a **cloud PM that dispatches to standing coder sessions on your own machines** (for native builds, device testing, or to keep code-writing off a rate-limited cloud path), override just the dispatch step: resolve each coder's session id from the Remote MCP session list, then `create_trigger` (with `persistent_session_id`) + `fire_trigger` to wake it — the issue is still the hand-off; the trigger is just "it's ready." Keep crew's `operating-model.md` for all the how-we-work rules. Two traps worth stating in your repo's `CLAUDE.md`: an empty `ListAgents` from the cloud is *expected* (it only sees same-machine agents, so never conclude the coders are unreachable), and dispatch is always **create-then-fire** (create alone delivers nothing).
 
 ## Validate on first install (smoke tests)
+
 - Start a session in the repo → confirm the operating-model rules appear in context (the `SessionStart` hook). If not, check `hooks/session-start.sh`'s `additionalContext` shape against the current hooks spec.
-- `/dispatch-issues` (or `/crew:dispatch-issues`) resolves.
-- `/handoff`, `/ping`, `/catch-up`, `/session-handoff`, `/session-pickup` resolve.
+- `/dispatch-issues` (or `/crew:dispatch-issues`), `/handoff`, `/ping`, `/catch-up`, `/session-handoff`, `/session-pickup` all resolve.
 
 ## Roadmap (not in v0.1)
+
 - Packaged research / audit / mock-builder subagent definitions under `agents/`.
-- An automated same-repo-PM ownership check (v0.1 keeps it as a governance instruction; automating it needs the hook to query sessions).
-- A git `pre-commit` main-branch guard shipped + wired via `core.hooksPath`.
+- An automated same-repo-PM ownership check (v0.1 keeps it as a governance instruction).
+- A git `pre-commit` default-branch guard shipped and wired via `core.hooksPath`.
+
+## License
+
+_TODO: add a LICENSE file (MIT is a common choice for shareable tooling)._
+
+## Author
+
+Built by OrsaNova Studios, LLC.
