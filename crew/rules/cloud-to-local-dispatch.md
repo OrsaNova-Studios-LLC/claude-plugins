@@ -110,13 +110,15 @@ fresh PM and each one is wrong.
    the durable artifact the coder writes (the issue/PR). "Its summary says
    it's still working" is not evidence it is still working.
 
-4. **The channel is one-way; the deliverable is the artifact, not a reply.** You
-   inject a turn into the coder; it cannot message you back through this channel.
+4. **This dispatch channel is one-way; the deliverable is the artifact, not a reply.** You
+   inject a turn into the coder; it cannot answer back *through the trigger you fired*.
    That is fine, because the coder's real output is the **PR / issue comment /
    card it updates** — a durable anchor you read directly — not its truncated
    status line. Design every dispatch so the result lands on an artifact you can
    read, and read that, not the summary. (This is `operating-model.md`'s "the
-   repo is the source of truth" applied to the wire.)
+   repo is the source of truth" applied to the wire.) A *live* "I'm done" ping is
+   possible but travels a **separate** channel and needs setup — see **The reply
+   path** below; don't mistake "can't reply through the trigger" for "can't report."
 
 5. **Poke-only triggers sit dormant until fired.** A trigger created without a
    schedule does nothing on its own — it waits for your `fire_trigger`. It will
@@ -131,6 +133,16 @@ fresh PM and each one is wrong.
    a peer's report for a result is the same mistake as inferring the roster —
    confirm against reality, and (for the roster specifically) against the user.
 
+## The reply path (coder → PM) — the artifact is the contract, a live ping is a bonus
+
+Dispatch is one-way; **reporting back is a separate question with two channels — don't conflate them:**
+
+1. **The report is the artifact. Always.** The coder's deliverable is the **ready PR (`Closes #N`) plus its issue comments** — a durable anchor the PM reads straight from git (`git log origin/main`, the open-PR list, a PR subscription). It needs zero live connectivity and survives either session dying. Design every dispatch so the result lands here, and **read git; never sit waiting for a message.** This is the contract.
+
+2. **A live "done" ping is an optional accelerant — a *different* channel than the dispatch, and only when reachable.** The coder cannot answer through the trigger you fired, but it may reach the PM separately: `SendMessage` **if the PM's session appears in the coder's `ListAgents`** (same machine, or Remote Control connected both ways). **Do not assume the coder can fire a trigger back at you.** The mirror-of-the-dispatch move — `create_trigger` + `fire_trigger` into the PM's session id — needs those tools to actually be on the *coder's* roster, and they may not be: one TUI coder session, asked on 2026-08-26, reported its roster carrying `RemoteTrigger` and neither `create_trigger` nor `fire_trigger`. Treat that as what it is — **a single session's self-report of its own roster, on one client, on one day** (trap 6: a self-report is not a result), and a roster is a function of how a session was configured, not of "TUI" as a category. So: don't write a trigger-back into a brief as though it were available. If it matters, have the coder *check its own roster and say what it actually has* before you depend on it. If `SendMessage` doesn't reach and no trigger-back is available, **the artifact is the report and that is sufficient** — see 1. For any ping to land, the dispatch brief must name **who to report to and how — the PM's session name + ref** (e.g. `SendMessage to "<PM name> [<ref>]"`), resolved by the coder from its **own live `ListAgents`** at send time, never "reply here": across machines there is no "here."
+
+**The asymmetry that misfires:** documenting the dispatch (create-then-fire) but leaving the return leg unstated — so the coder finishes and the PM only learns by manually checking. Close it *in the brief*: every dispatch says **both** what to build and how to report — e.g. *"open a ready PR with `Closes #N`; then `SendMessage` the PM at `<name + ref>` if I'm reachable, else the PR is the report."* The name + ref is mandatory; a bare "message the PM" or "reply here" is exactly the gap. And whichever way the ping goes, it is still only a nudge to go **read the artifact** — a self-report is not a result (trap 6).
+
 ## Worked shape
 
 ```
@@ -139,9 +151,12 @@ PM (cloud) needs #123 built by AE-2:
                              user confirms → id session_017ML…   (never guessed)
   create_trigger(persistent_session_id=session_017ML…, name="Build #123",
                  prompt="Branch off main, build issue #123, gates green,
-                         open a ready PR with Closes #123, report back")
+                         open a ready PR with Closes #123; then SendMessage me at
+                         '<PM name> [<ref>]' if I'm in your ListAgents, else the
+                         PR is your report")     ← name+ref, not "reply here"
   fire_trigger(trigger_id)                     ← the coder wakes now
-  … later, to check: git log origin/main + open PRs   (NOT the summary)
+  … later, to check: git log origin/main + open PRs   (NOT the summary);
+                     the PR is the contract whether or not a live ping arrives
 ```
 
 ## What NOT to do
