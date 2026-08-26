@@ -63,7 +63,7 @@ Working several **independent** issues at once is encouraged — one worktree-is
 
 ## Multi-session coordination
 
-> **Reaching coders on *other machines* (a cloud PM driving standing local coder sessions) is its own playbook: see `cloud-to-local-dispatch.md`.** It covers the trigger mechanism and the predictable wrong turns (an empty `ListAgents` is expected, dispatch is create-then-fire, a trigger does not strip the coder's own connectors, summaries go stale). Read it before concluding you can't reach your coders. The rules below are about sessions that *can* see each other on one machine.
+> **Reaching coders on *other machines* (a cloud PM driving standing local coder sessions) is its own playbook: see `cloud-to-local-dispatch.md`.** Two rules from it are load-bearing enough to state here: **confirm the coder roster with the *user* (which session is which coder) and never infer it** — a guessed mapping corrupts every dispatch; and **a self-report is not a result** — verify a coder's claim by the attempt/artifact, not its say-so. The playbook also covers the mechanism and the other traps (an empty `ListAgents` is expected, dispatch is create-then-fire, a trigger does not strip the coder's own connectors, summaries go stale). Read it before concluding you can't reach your coders. The rules below are about sessions that *can* see each other on one machine.
 
 Multiple sessions on one account are mutually discoverable and can message each other, so discipline prevents collision:
 
