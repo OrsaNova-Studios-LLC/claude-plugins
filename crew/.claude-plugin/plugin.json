@@ -1,7 +1,7 @@
 {
   "name": "crew",
-  "version": "0.1.2",
-  "description": "Portable PM + coder operating layer: governance rules, issue-queue orchestration (dispatch-issues), design/mock discipline, and multi-session coordination \u2014 carried identically into every repo, cloud and local.",
+  "version": "0.1.3",
+  "description": "Portable PM + coder operating layer: governance rules, issue-queue orchestration (dispatch-issues), design/mock discipline, and multi-session coordination — carried identically into every repo, cloud and local.",
   "author": {
     "name": "OrsaNova Studios, LLC"
   },
