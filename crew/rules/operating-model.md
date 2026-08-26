@@ -63,6 +63,8 @@ Working several **independent** issues at once is encouraged — one worktree-is
 
 ## Multi-session coordination
 
+> **Reaching coders on *other machines* (a cloud PM driving standing local coder sessions) is its own playbook: see `cloud-to-local-dispatch.md`.** It covers the trigger mechanism and the predictable wrong turns (an empty `ListAgents` is expected, dispatch is create-then-fire, a trigger does not strip the coder's own connectors, summaries go stale). Read it before concluding you can't reach your coders. The rules below are about sessions that *can* see each other on one machine.
+
 Multiple sessions on one account are mutually discoverable and can message each other, so discipline prevents collision:
 
 - **One PM + one coder per repo.** Multiple *coders* under one PM is the intended fan-out; a second *PM* on the same repo is the collision to avoid. On session start, check for a same-repo peer of your role and stand down / resume the existing one rather than forking.
