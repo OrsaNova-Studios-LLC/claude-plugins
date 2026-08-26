@@ -1,0 +1,88 @@
+<!--
+  crew CLAUDE.md template.
+
+  Copy this to your repo root as CLAUDE.md and fill in every < ... > blank.
+  crew (the plugin) already carries the PORTABLE "how we work" — roles,
+  issue-driven flow, mock-first, merge-on-green, hot-file serialization,
+  cross-machine dispatch. This file carries only the FACTS OF THIS PROJECT that
+  crew cannot know. When crew's rules and this file disagree on a project fact,
+  this file wins.
+
+  Delete these HTML comments as you fill each section in. Keep it short and
+  specific — a fact per line beats a paragraph. Delete any section that truly
+  does not apply, but do not leave a blank you were unsure about; find the
+  answer, because a coder will act on whatever is here.
+-->
+
+# CLAUDE.md — <PROJECT NAME>
+
+<!-- One or two sentences: what this project is, who it's for, the stack in a line. -->
+<PROJECT>: <one-line description>. Stack: <e.g. React 19 + TS + Vite + Tailwind; Postgres; …>.
+
+## Commands
+
+<!-- The exact commands a contributor runs. Confirm against package.json / Makefile — do not assume. -->
+- Dev: `<e.g. npm run dev>`
+- Build: `<e.g. npm run build>`
+- Test: `<e.g. npm test>`
+- Lint: `<e.g. npm run lint>`
+- <any others: typecheck, e2e, format>
+
+## CI gates (what MUST pass before a PR merges)
+
+<!--
+  List the EXACT commands CI runs as required checks, and — critically — any gate
+  a naive check would MISS. (Example from one repo: `tsc --noEmit` checks nothing
+  because the root tsconfig is references-only; the real gate is `npm run build`.)
+  If a check has a non-obvious trap, say so here — this is where coders get burned.
+-->
+- <gate 1: command — what it covers>
+- <gate 2: command — what it covers>
+- Required status check name(s) on the default branch: `<e.g. test>`
+- Gotchas: <any command that looks like a gate but isn't, or vice versa>
+
+## Hot files (serialize, never two in-flight PRs on one)
+
+<!--
+  The files that collide most — shared views, the i18n bundle, core utils, config.
+  crew's rule: never keep two in-flight PRs editing the same hot file; land one,
+  rebase the next. List yours so coders know what to serialize.
+-->
+- `<path/to/hot/file>`
+- `<...>`
+
+## Branching, deploy & release
+
+<!-- How work lands and ships. Be exact about anything irreversible (tags, prod deploys). -->
+- Default branch: `<main>`. Never commit to it directly; all work lands via PR.
+- Merge-on-green: <yes, an auto-merge workflow squash-merges ready PRs / no, merge manually>.
+- Deploy lanes: <what merging to the default branch does; how a release/tag ships; anything that must be cut from a local/authenticated session>.
+
+## Domain / compliance rules (non-negotiable)
+
+<!-- Any hard constraints: legal, store-policy, privacy, safety. The things a feature can VIOLATE. -->
+- <e.g. journal-only, no e-commerce surfaces; no medical claims; privacy commitment X>
+- <compliance doc pointers: docs/…>
+
+## Project status
+
+<!-- Pre-launch? Live with users? This changes how you reason about migrations, back-compat, consent. -->
+- <e.g. Pre-launch, zero real users — no back-compat/migration burden yet. Update when that changes.>
+
+## Source-of-truth docs (read before implementing)
+
+<!-- Where the intent lives: spec, PRD, brand/design guide, decisions. Coders and the PM read these. -->
+- Spec: `<app-spec.md>`
+- Product/requirements: `<docs/…>`
+- Brand / design standards: `<docs/brand/…>`
+- Decisions log: `<docs/decisions/…>`
+
+## Coder / PM session roster (for cross-machine dispatch)
+
+<!--
+  ONLY if you run a cloud PM driving standing coder sessions on other machines
+  (see crew's cloud-to-local-dispatch.md). List the coder session NAMES here; the
+  PM still confirms the name→id mapping WITH YOU (the user) and never infers it.
+  Delete this section if the PM spawns in-session subagents instead.
+-->
+- Coders: `<AE-1, AE-2, AE-3 / TT-1, TT-2, TT-3>` — the PM confirms ids with the user before dispatching.

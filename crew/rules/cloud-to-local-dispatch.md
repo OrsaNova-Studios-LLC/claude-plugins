@@ -11,6 +11,30 @@ avoidable if you read this first.
 merge-on-green). This file is the *how the PM reaches coders on other machines*.
 Read it before you conclude you can't reach your coders.
 
+## The loop, end to end (do not improvise a different one)
+
+When you have standing coder sessions on other machines, every task runs this
+exact loop. Nothing else. If you find yourself re-deriving the setup, probing
+reachability again, or reasoning about the channel, stop — you are lost; come
+back to these five steps.
+
+1. **Confirm the roster with the user.** Ask the user for the coder session
+   names and which is which (AE-1 / AE-2 / TT-1 …), and have them confirm the
+   name→session-id mapping. **Never infer it** (see the rule below). Do this
+   once, cache it, re-confirm if anything looks off.
+2. **Prepare the task as an issue.** The spec lives in a GitHub issue (or the
+   repo's tracker); the dispatch just points at it.
+3. **Dispatch: create_trigger then fire_trigger** into that coder's session id
+   (two calls — see the procedure below).
+4. **The coder works and writes to the durable artifact** — a PR, an issue
+   comment, a card — using *its own* connectors and runbooks. That artifact is
+   the report; the status summary is not.
+5. **You read the artifact** (git log, the PR, the card) — never the coder's
+   summary — and decide the next step.
+
+That is the whole workflow. The sections below are the mechanics and the traps;
+they do not add steps.
+
 ## Two dispatch models — know which one you're in
 
 crew's `dispatch-issues` skill spawns **worktree-isolated subagents inside the
@@ -34,10 +58,16 @@ remote-control-connected session first.
 
 ## The dispatch procedure
 
-1. **Resolve name → id.** `mcp__Claude_Code_Remote__list_sessions` (mine:true).
-   Match each coder by its title; read its `id` (`session_…`). Cache the map;
-   the ids are stable. (Note: bridge sessions may show an auto-generated title,
-   not the pane name you see locally — map by probing, not by assuming.)
+1. **Confirm the roster with the user — never infer it.** List sessions with
+   `mcp__Claude_Code_Remote__list_sessions` (mine:true), but do **not** decide
+   which session is which coder on your own. Bridge/CCR titles can be
+   auto-generated and creation order is not identity, so guessing produces a
+   wrong mapping that then corrupts every dispatch. Instead: **ask the user for
+   the coder names and confirm the name→`session_…`-id mapping with them before
+   you dispatch anything.** If the sessions aren't clearly named yet, ask the
+   user to name/rename them and confirm. The user always confirms the roster;
+   you never assume it. Cache the confirmed map (ids are stable); re-confirm if
+   a name or id looks off.
 2. **Dispatch = TWO calls, always.**
    `mcp__Claude_Code_Remote__create_trigger` with
    `persistent_session_id: <coder id>`, `initiation: own_followup`, a `name`,
@@ -49,7 +79,7 @@ remote-control-connected session first.
    open a ready PR with `Closes #N`, report back. The **issue is the spec**; the
    trigger is just "go".
 
-## The five things that will mislead you (and the truth)
+## The six things that will mislead you (and the truth)
 
 These are not hypotheticals — each one has been independently re-derived by a
 fresh PM and each one is wrong.
@@ -93,11 +123,20 @@ fresh PM and each one is wrong.
    not surprise-run. (If you want a coder to wake on a schedule, that's a
    scheduled trigger, a different choice.)
 
+6. **A self-report is not a result.** A coder saying it can see another session,
+   that a tool works, or that a mapping is right, is a *claim*, not proof —
+   exactly as fallible as your own inference. Verify by the actual attempt or
+   the artifact: if a coder claims it can reach a peer, have it *try* and report
+   the literal outcome; if it claims a connector works, have it *call* it. Taking
+   a peer's report for a result is the same mistake as inferring the roster —
+   confirm against reality, and (for the roster specifically) against the user.
+
 ## Worked shape
 
 ```
 PM (cloud) needs #123 built by AE-2:
-  list_sessions(mine:true) → find title "AE-2" → id session_017ML…
+  list_sessions(mine:true) → show the user the sessions, ASK which is AE-2,
+                             user confirms → id session_017ML…   (never guessed)
   create_trigger(persistent_session_id=session_017ML…, name="Build #123",
                  prompt="Branch off main, build issue #123, gates green,
                          open a ready PR with Closes #123, report back")
@@ -107,6 +146,9 @@ PM (cloud) needs #123 built by AE-2:
 
 ## What NOT to do
 
+- Don't infer the roster (which session is which coder) — ask the user and let
+  them confirm it. A guessed mapping corrupts every dispatch downstream.
+- Don't take a coder's self-report as a result — verify by the attempt/artifact.
 - Don't wait on a human to relay to the other machine — the trigger *is* the
   relay.
 - Don't route real work around an untested connector gap (see #2) or move the PM
