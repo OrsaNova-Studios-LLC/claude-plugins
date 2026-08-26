@@ -40,7 +40,7 @@ Apply this order. State the detected scope to the user before continuing.
 
 1. **Tracker ID.** Search the conversation context (current branch name, plan files referenced this session, todos, recent text) for whichever tracker this repo uses:
    - **GitHub issue** (the default for repos that track in GitHub Issues) — a `#<N>` reference or an `issue-<N>` / `<type>/<N>-<slug>` branch segment.
-   - **ClickUp task** — `868[a-z0-9]{6,}`.
+   - **Non-GitHub tracker id** — some repos track work in another system (ClickUp, Jira, Linear, …). Match whatever id shape that tracker uses; a ClickUp-style `868[a-z0-9]{6,}` is one common example.
 
    Resolution rules (identical for either tracker):
    - If exactly one ID is in scope across branch + conversation → use it.
@@ -60,18 +60,18 @@ Apply this order. State the detected scope to the user before continuing.
    fi
    ```
 
-   ClickUp (OIT repos only; skips silently when the vault/CLI isn't present):
+   Other tracker: resolve the title using whatever CLI, MCP tool, or API that tracker exposes — the repo's own `CLAUDE.md` is where that's documented (the command, and where its credential comes from). This is deliberately unspecified here because it's a per-project fact, not a portable one.
 
    ```bash
-   if [ -n "$CLICKUP_ID" ]; then
-     TASK_ID="$CLICKUP_ID"
-     CLICKUP_TOKEN=$(AZURE_CONFIG_DIR="$HOME/.azure-admin" az keyvault secret show \
-       --vault-name occ-secrets-ray --name CLICKUP-API-KEY --query value -o tsv 2>/dev/null)
-     TASK_NAME=$(curl -s "https://api.clickup.com/api/v2/task/$CLICKUP_ID" \
-       -H "Authorization: $CLICKUP_TOKEN" \
-       | python3 -c "import sys,json; print(json.load(sys.stdin).get('name','') or '')" 2>/dev/null)
+   if [ -n "$TRACKER_ID" ]; then
+     TASK_ID="$TRACKER_ID"
+     # Look up the title with the repo's documented tracker command, e.g.
+     #   TASK_NAME=$(<tracker CLI> view "$TRACKER_ID" --json title -q .title 2>/dev/null || echo "")
+     TASK_NAME=""
    fi
    ```
+
+   **Never inline a credential, vault name, or org-specific host into this command.** If the lookup isn't available (no CLI, no token, no documented command), skip it silently and fall through — an unresolved title costs you a slug, not the handoff. The id alone is enough to name the file.
 
 2. **Current terminal window name** — if no tracker ID, read the tmux window name (set by whatever renames the session):
 
@@ -96,7 +96,7 @@ sanitize() {
 ```
 
 Compose filename:
-- Tracker scope: `${TASK_ID}-$(sanitize "$TASK_NAME").md` (e.g. `issue-742-coa-adapters.md`, `868jga289-hermes-watchdog.md`)
+- Tracker scope: `${TASK_ID}-$(sanitize "$TASK_NAME").md` (e.g. `issue-742-coa-adapters.md`; or just `${TASK_ID}.md` when the title couldn't be resolved)
 - Session scope: `$(sanitize "$SESSION_NAME").md`
 - Freeform: `$(sanitize "$USER_SLUG").md`
 

@@ -20,7 +20,9 @@ Cross-reference touched files against the repo's hot-file list (from its `CLAUDE
 | #41 | `Settings.tsx`, `Form.tsx` | `Settings.tsx` is hot |
 | #42 | `match.ts` (+test) | — |
 
-No two touch the *same* file, so all three are **parallel-safe** — dispatch together. (A fourth issue also editing `Settings.tsx` would serialize behind #41.) One semantic note even without a file collision: #40 restyles every button and #41 reorders buttons — different files, so git won't conflict, but **verify combined main** after both land (green + green can be a red main).
+No two touch the *same* file, so all three are **parallel-safe** — dispatch together. (A fourth issue also editing `Settings.tsx` would serialize behind #41.) Also read the repo's **auto-merge trigger event** from its `CLAUDE.md` before dispatching. This example's repo says `check_suite: completed` — the merge fires on CI *completion*, so draft-first is safe and the subagents may open draft PRs. If it had said `pull_request: opened`, the subagents would push their branches and open nothing, and you'd open each PR ready yourself in Step 4.
+
+One semantic note even without a file collision: #40 restyles every button and #41 reorders buttons — different files, so git won't conflict, but **verify combined main** after both land (green + green can be a red main).
 
 ## Step 3 — dispatch three worktree subagents
 One per issue, `isolation: "worktree"`, background, each with the Step-3 brief. Worktree isolation lets them mutate files in parallel without stepping on each other.
@@ -29,7 +31,7 @@ One per issue, `isolation: "worktree"`, background, each with the Step-3 brief. 
 When #40's subagent reports: read its PR, not its prose. Confirm `Closes #40`, the mock is matched, the gates actually passed (pasted in the PR). Then the part it *can't* self-check: it can't run Playwright, and #40 changes button classes — so if a spec asserts a button's class/height, e2e only fails in CI. Confirm it preserved the accessible names or updated the specs.
 
 ## Step 5 — release to merge-on-green
-Each subagent opened a **draft** PR (held for you). For each verified PR, flip it **ready**, no `hold` — the auto-merge workflow squash-merges it on green and closes the issue. You do **not** call `enable_pr_auto_merge`. If #41's CI comes back red on a strict-mode break (two buttons now share an accessible name), that's yours: pull the log, push the fix, let CI re-run.
+Each subagent opened a **draft** PR (held for you) — correct here because this repo's auto-merge fires on `check_suite: completed`. For each verified PR, flip it **ready**, no `hold` — the auto-merge workflow squash-merges it on green and closes the issue. You do **not** call `enable_pr_auto_merge`. If #41's CI comes back red on a strict-mode break (two buttons now share an accessible name), that's yours: pull the log, push the fix, let CI re-run.
 
 ## Step 6 — verify closure + combined main
 After all three merge: confirm each flipped to Closed. Then, because #40 and #41 both changed buttons: check out the default branch, pull, run build + test. Green → done; red → fix forward.

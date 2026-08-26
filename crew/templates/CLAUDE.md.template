@@ -56,6 +56,20 @@
 <!-- How work lands and ships. Be exact about anything irreversible (tags, prod deploys). -->
 - Default branch: `<main>`. Never commit to it directly; all work lands via PR.
 - Merge-on-green: <yes, an auto-merge workflow squash-merges ready PRs / no, merge manually>.
+<!--
+  REQUIRED if merge-on-green is yes. Read the auto-merge workflow's own `on:`
+  block and copy the trigger verbatim — do not guess it. It decides whether a
+  coder may open a DRAFT PR at all:
+    - `check_suite: completed` (or `workflow_run` / `status`) — the merge fires
+      on CI COMPLETION, so it re-evaluates a PR that was opened as a draft and
+      later flipped ready. Draft-first is safe.
+    - `pull_request: opened` — the merge fires ONCE, when the PR is opened. A PR
+      opened as a draft is skipped then and NEVER re-evaluated, so it sits green
+      forever. Under this trigger a PR must be opened READY, never as a draft.
+    - `pull_request: ready_for_review` — fires on the draft→ready flip, so
+      draft-first works, but only if CI is green at (or completes after) the flip.
+-->
+- Auto-merge trigger event: `<pull_request: opened | pull_request: ready_for_review | check_suite: completed | none>`
 - Deploy lanes: <what merging to the default branch does; how a release/tag ships; anything that must be cut from a local/authenticated session>.
 
 ## Domain / compliance rules (non-negotiable)
