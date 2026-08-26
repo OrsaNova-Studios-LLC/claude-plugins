@@ -76,8 +76,26 @@ remote-control-connected session first.
    what wakes the coder.** This is the single most common papercut.
 3. The task `prompt` is a complete standalone brief (the coder starts cold):
    branch off the latest default branch, build the issue, run the repo's gates,
-   open a ready PR with `Closes #N`, report back. The **issue is the spec**; the
-   trigger is just "go".
+   open a ready PR with `Closes #N`. The **issue is the spec**; the trigger is
+   just "go". **The brief must name the reply path explicitly** — never a bare
+   "report back." The trigger cannot carry a reply (trap #4), so spell out where
+   the answer goes: the **durable artifact** (PR / issue comment / card)
+   always, plus a `SendMessage` back **only in a direction known to work for
+   this pair**.
+   **Never write "reply here."** Over a trigger, "here" is nowhere — the coder
+   cannot comply, and neither side gets an error saying so. That is not a
+   hypothetical — observed 2026-08-26: five dispatch briefs each ending "post
+   the verdict on the PR and reply here with one line" were unfollowable in
+   their second half; the replies arrived only because the first half named a
+   PR the PM happened to be subscribed to. Remove that second channel and the
+   PM goes blind, with nothing raising an error.
+4. **Addressing a reply: resolve it live, never from a pasted string.** A coder
+   answering by `SendMessage` takes the PM's address from its **own** live
+   `ListAgents` row *at send time* — never from a name copied into the brief.
+   Observed: CLI names mutate while the ref stays put (`automations-32 [a685a2]`
+   → `AE-1 [a685a2]` within one evening), and bare names collide across
+   machines. A failed bare-name send is a cheap probe, not a dead end: the
+   resolver's error names the exact `name [ref]` to re-send to.
 
 ## The six things that will mislead you (and the truth)
 
@@ -90,7 +108,10 @@ fresh PM and each one is wrong.
    boundary those tools don't cross. This does **not** mean the coders are
    unreachable — it means you're using the wrong tool. Reach them with the
    trigger procedure above. Never conclude "no coders exist" or "I'm isolated"
-   from an empty `ListAgents`.
+   from an empty `ListAgents`. **This is a claim about the view *from the cloud
+   container*, and it is not symmetric** — see #4: a *local* session has been
+   observed listing a cloud session in `ListAgents` and messaging it
+   successfully.
 
 2. **The "trigger stores no MCP connectors" warning does NOT strip the coder's
    own tools.** `create_trigger` prints a warning that the trigger carries no
@@ -110,13 +131,35 @@ fresh PM and each one is wrong.
    the durable artifact the coder writes (the issue/PR). "Its summary says
    it's still working" is not evidence it is still working.
 
-4. **The channel is one-way; the deliverable is the artifact, not a reply.** You
-   inject a turn into the coder; it cannot message you back through this channel.
-   That is fine, because the coder's real output is the **PR / issue comment /
-   card it updates** — a durable anchor you read directly — not its truncated
-   status line. Design every dispatch so the result lands on an artifact you can
-   read, and read that, not the summary. (This is `operating-model.md`'s "the
-   repo is the source of truth" applied to the wire.)
+4. **Two channels, two directions — do not collapse them into "one-way".**
+   The dispatch trigger and `SendMessage` are different wires with different
+   reach, and the direction that fails is not the one you would guess. What was
+   actually seen — **one account, 2026-08-26, one direction each, not a
+   documented platform guarantee**:
+   - **The trigger is one-way in the PM → coder direction.** You inject a turn
+     into the coder; **the coder cannot answer through that trigger.** This much
+     is exactly as the old wording said.
+   - **`SendMessage` runs the *other* way.** A local (Studio) session
+     `SendMessage`-ing a cloud session **succeeded**; the same call from the
+     cloud session outbound was **refused outright** — "this cloud session
+     cannot message other sessions yet." In this setup the local session is the
+     coder and the cloud session is the PM, so: **coder → cloud PM works;
+     cloud PM → coder does not.** The *return* leg has a wire the outbound leg
+     lacks — the reverse of the intuition the old wording encouraged.
+   - **Not tested, so not claimed:** whether a coder can `create_trigger` /
+     `fire_trigger` back into the PM's session. Treat that as **unverified**,
+     not as impossible.
+   Do **not** generalize this to "cloud sessions can never initiate." It is what
+   one account saw on one day; probe your own directions (a failed send is cheap
+   and its error is informative) rather than inheriting these as guarantees.
+
+   **The conclusion is unchanged, and it is the important half:** the
+   deliverable is the **durable artifact — the PR / issue comment / card the
+   coder updates** — not a reply and not its truncated status line. Design every
+   dispatch so the result lands on an artifact you can read, and read that. A
+   message is an accelerant on top; the artifact is the record. (This is
+   `operating-model.md`'s "the repo is the source of truth" applied to the
+   wire.)
 
 5. **Poke-only triggers sit dormant until fired.** A trigger created without a
    schedule does nothing on its own — it waits for your `fire_trigger`. It will
@@ -139,7 +182,10 @@ PM (cloud) needs #123 built by AE-2:
                              user confirms → id session_017ML…   (never guessed)
   create_trigger(persistent_session_id=session_017ML…, name="Build #123",
                  prompt="Branch off main, build issue #123, gates green,
-                         open a ready PR with Closes #123, report back")
+                         open a ready PR with Closes #123. Report by
+                         commenting on that PR (that is the deliverable);
+                         optionally also SendMessage me, resolving my
+                         address from your own live ListAgents row.")
   fire_trigger(trigger_id)                     ← the coder wakes now
   … later, to check: git log origin/main + open PRs   (NOT the summary)
 ```
@@ -151,6 +197,11 @@ PM (cloud) needs #123 built by AE-2:
 - Don't take a coder's self-report as a result — verify by the attempt/artifact.
 - Don't wait on a human to relay to the other machine — the trigger *is* the
   relay.
+- Don't write "reply here" (or any bare "report back to me") into a brief the
+  trigger delivers — name the artifact, plus a `SendMessage` direction you have
+  confirmed works. An unfollowable instruction fails silently.
+- Don't paste a session name into a brief as the reply address — have the
+  responder resolve it live from its own `ListAgents` at send time.
 - Don't route real work around an untested connector gap (see #2) or move the PM
   onto the coder's machine to "fix" reachability that already works.
 - Don't stack two in-flight PRs on one hot file across coders — serialize, per
