@@ -19,6 +19,8 @@ A good `CLAUDE.md` ends up carrying two very different things: **facts about the
 
 Project facts live in each repo's own `CLAUDE.md`: stack + commands, the hot-file list, the exact CI gate commands, deploy lanes, domain/compliance rules, brand standards, project status. **The plugin is *how we work*; the repo's `CLAUDE.md` is *the facts of this project*.** When they conflict on a project fact, the repo wins.
 
+New repo? Start from **[`crew/templates/CLAUDE.md.template`](crew/templates/CLAUDE.md.template)** — copy it to your repo root as `CLAUDE.md` and fill in the blanks. It prompts for exactly the facts crew defers to, so a fresh repo goes from "install crew" to working with no back-and-forth.
+
 ## Install (per repo, committed so cloud sessions get it too)
 
 ```
